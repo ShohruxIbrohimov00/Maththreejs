@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Og'malar - Stereometriya 3D</title>
+  
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.168.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.168.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { 
+      margin: 0; 
+      overflow: hidden; 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+      background: #f0f2f5; 
+    }
+    
+    #container { 
+      display: flex; 
+      height: 100vh; 
+      flex-direction: row;
+    }
+    
+    /* Chap menyu */
+    #menu { 
+      width: 280px; 
+      background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%);
+      color: #ecf0f1; 
+      padding: 20px; 
+      overflow-y: auto;
+      box-shadow: 2px 0 10px rgba(0,0,0,0.3);
+      z-index: 10;
+    }
+    
+    #menu h2 { 
+      margin: 0 0 20px 0; 
+      text-align: center; 
+      font-size: 1.3rem;
+      color: #1abc9c;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+    
+    .menu-item { 
+      background: #34495e; 
+      padding: 12px 15px; 
+      margin: 10px 0; 
+      border-radius: 8px; 
+      cursor: pointer; 
+      text-align: center;
+      transition: all 0.3s ease;
+      font-size: 0.95rem;
+    }
+    
+    .menu-item:hover { 
+      background: #4a6785; 
+      transform: translateX(5px);
+    }
+    
+    .menu-item.active { 
+      background: #1abc9c; 
+      font-weight: bold; 
+      box-shadow: 0 4px 8px rgba(26, 188, 156, 0.3);
+    }
+
+    /* 3D sahna */
+    #scene-container { 
+      flex: 1; 
+      position: relative; 
+      background: #000; 
+      overflow: hidden;
+    }
+    
+    /* Boshqaruv paneli - RESPONSIV */
+    #controls {
+      position: absolute; 
+      bottom: 15px; 
+      left: 15px;
+      background: rgba(0, 0, 0, 0.9); 
+      padding: 15px; 
+      border-radius: 12px;
+      color: white; 
+      max-width: 320px;
+      width: calc(100% - 30px);
+      max-height: calc(100vh - 100px);
+      overflow-y: auto;
+      transition: all 0.3s ease;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      backdrop-filter: blur(10px);
+    }
+    
+    #controls h3 {
+      margin: 0 0 12px 0;
+      font-size: 1.1rem;
+      color: #1abc9c;
+      border-bottom: 2px solid #1abc9c;
+      padding-bottom: 8px;
+    }
+    
+    #controls label {
+      display: block;
+      margin: 10px 0 5px 0;
+      font-size: 0.9rem;
+      color: #ecf0f1;
+      font-weight: 500;
+    }
+    
+    #controls input[type="number"] {
+      width: 100%;
+      padding: 10px;
+      margin: 5px 0;
+      border-radius: 6px;
+      border: 2px solid #34495e;
+      background: #2c3e50;
+      color: white;
+      font-size: 0.95rem;
+      transition: border-color 0.3s;
+    }
+    
+    #controls input[type="number"]:focus {
+      outline: none;
+      border-color: #1abc9c;
+    }
+    
+    #controls button {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      border-radius: 8px;
+      border: none;
+      font-weight: bold;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    #controls button#add { 
+      background: linear-gradient(135deg, #1abc9c 0%, #16a085 100%);
+      color: white;
+      box-shadow: 0 4px 15px rgba(26, 188, 156, 0.4);
+    }
+    
+    #controls button#add:hover { 
+      background: linear-gradient(135deg, #16a085 0%, #148f77 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(26, 188, 156, 0.5);
+    }
+    
+    #controls button#update { 
+      background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+      color: white;
+      box-shadow: 0 4px 15px rgba(52, 152, 219, 0.4);
+    }
+    
+    #controls button#update:hover { 
+      background: linear-gradient(135deg, #2980b9 0%, #21618c 100%);
+      transform: translateY(-2px);
+    }
+    
+    #controls button#delete { 
+      background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+      color: white;
+      box-shadow: 0 4px 15px rgba(231, 76, 60, 0.4);
+    }
+    
+    #controls button#delete:hover { 
+      background: linear-gradient(135deg, #c0392b 0%, #a93226 100%);
+      transform: translateY(-2px);
+    }
+    
+    hr {
+      border: 0;
+      border-top: 1px solid #34495e;
+      margin: 15px 0;
+    }
+    
+    small { 
+      font-size: 0.8rem;
+      opacity: 0.8;
+      display: block;
+      margin-top: 10px;
+      line-height: 1.5;
+      color: #bdc3c7;
+    }
+    
+    /* Rang tanlash paneli */
+    .color-picker {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 10px 0;
+    }
+    
+    .color-option {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 3px solid transparent;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+    
+    .color-option:hover {
+      transform: scale(1.1);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    
+    .color-option.selected {
+      border-color: white;
+      box-shadow: 0 0 0 2px #1abc9c;
+    }
+    
+    .color-option::after {
+      content: '✓';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: white;
+      font-size: 1.2rem;
+      font-weight: bold;
+      opacity: 0;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+    }
+    
+    .color-option.selected::after {
+      opacity: 1;
+    }
+
+    /* Responsiv dizayn */
+    @media (max-width: 768px) {
+      #container {
+        flex-direction: column;
+      }
+      
+      #menu {
+        width: 100%;
+        max-height: 150px;
+        padding: 15px;
+      }
+      
+      #menu h2 {
+        font-size: 1.1rem;
+        margin-bottom: 10px;
+      }
+      
+      .menu-item {
+        padding: 10px;
+        font-size: 0.85rem;
+      }
+      
+      #controls {
+        max-width: calc(100% - 20px);
+        left: 10px;
+        bottom: 10px;
+        padding: 12px;
+        max-height: calc(50vh - 20px);
+      }
+      
+      #controls h3 {
+        font-size: 1rem;
+      }
+      
+      .color-picker {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+      }
+    }
+    
+    @media (max-width: 480px) {
+      #controls {
+        font-size: 0.9rem;
+      }
+      
+      #controls button {
+        padding: 10px;
+        font-size: 0.85rem;
+      }
+      
+      #controls input[type="number"] {
+        padding: 8px;
+        font-size: 0.9rem;
+      }
+      
+      .color-picker {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+    
+    /* Scrollbar stil */
+    #controls::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    #controls::-webkit-scrollbar-track {
+      background: rgba(44, 62, 80, 0.5);
+      border-radius: 10px;
+    }
+    
+    #controls::-webkit-scrollbar-thumb {
+      background: #1abc9c;
+      border-radius: 10px;
+    }
+    
+    #controls::-webkit-scrollbar-thumb:hover {
+      background: #16a085;
+    }
+  </style>
+</head>
+<body>
+  <div id="container">
+    <div id="menu">
+      <h2>⚙️ Stereometriya 3D</h2>
+      <div class="menu-item active">📐 Tekislikka tushirilgan og'malar</div>
+    </div>
+
+    <div id="scene-container">
+      <div id="controls">
+        <!-- YANGI QO'SHISH PANELI -->
+        <div id="add-panel">
+          <h3>➕ Yangi og'ma yaratish</h3>
+          <label>📏 Uzunligi L (m):</label>
+          <input type="number" id="length" value="10" step="0.5" min="0.5">
+          
+          <label>📐 Burchak α (°):</label>
+          <input type="number" id="angle" value="30" step="1" min="1" max="89">
+          
+          <label>🎨 Rang:</label>
+          <div class="color-picker" id="colorPicker">
+            <div class="color-option selected" data-color="0x3498db" style="background: #3498db;" title="Och ko'k"></div>
+            <div class="color-option" data-color="0x2980b9" style="background: #2980b9;" title="Ko'k"></div>
+            <div class="color-option" data-color="0x1abc9c" style="background: #1abc9c;" title="Yashil-ko'k"></div>
+            <div class="color-option" data-color="0x27ae60" style="background: #27ae60;" title="Yashil"></div>
+            <div class="color-option" data-color="0x2ecc71" style="background: #2ecc71;" title="Och yashil"></div>
+            <div class="color-option" data-color="0xf39c12" style="background: #f39c12;" title="Sariq"></div>
+            <div class="color-option" data-color="0xe67e22" style="background: #e67e22;" title="Zarg'aldoq"></div>
+            <div class="color-option" data-color="0x16a085" style="background: #16a085;" title="To'q yashil"></div>
+            <div class="color-option" data-color="0x8e44ad" style="background: #8e44ad;" title="Binafsha"></div>
+            <div class="color-option" data-color="0x2c3e50" style="background: #2c3e50;" title="Siyohrang"></div>
+            <div class="color-option" data-color="0x7f8c8d" style="background: #7f8c8d;" title="Kulrang"></div>
+            <div class="color-option" data-color="0x34495e" style="background: #34495e;" title="To'q kulrang"></div>
+          </div>
+          
+          <button id="add">➕ Og'ma yaratish</button>
+        </div>
+        
+        <!-- TAHRIRLASH PANELI -->
+        <div id="edit-panel" style="display:none;">
+          <h3>✏️ Tahrirlash (ID: <span id="edit-id">-</span>)</h3>
+          
+          <label>📏 Uzunligi:</label>
+          <input type="number" id="edit-length" step="0.5" min="0.5">
+          
+          <label>📐 Burchak:</label>
+          <input type="number" id="edit-angle" step="1" min="1" max="89">
+          
+          <label>🎨 Rang:</label>
+          <div class="color-picker" id="editColorPicker">
+            <div class="color-option" data-color="0x3498db" style="background: #3498db;"></div>
+            <div class="color-option" data-color="0x2980b9" style="background: #2980b9;"></div>
+            <div class="color-option" data-color="0x1abc9c" style="background: #1abc9c;"></div>
+            <div class="color-option" data-color="0x27ae60" style="background: #27ae60;"></div>
+            <div class="color-option" data-color="0x2ecc71" style="background: #2ecc71;"></div>
+            <div class="color-option" data-color="0xf39c12" style="background: #f39c12;"></div>
+            <div class="color-option" data-color="0xe67e22" style="background: #e67e22;"></div>
+            <div class="color-option" data-color="0x16a085" style="background: #16a085;"></div>
+            <div class="color-option" data-color="0x8e44ad" style="background: #8e44ad;"></div>
+            <div class="color-option" data-color="0x2c3e50" style="background: #2c3e50;"></div>
+            <div class="color-option" data-color="0x7f8c8d" style="background: #7f8c8d;"></div>
+            <div class="color-option" data-color="0x34495e" style="background: #34495e;"></div>
+          </div>
+          
+          <button id="update">💾 Saqlash</button>
+          <button id="delete">🗑️ O'chirish</button>
+          <button id="cancel">❌ Bekor qilish</button>
+        </div>
+        
+        <small>
+          🖱️ <strong>Sichqoncha:</strong> Aylantirish<br>
+          ✋ <strong>Og'mani bosib ushlab:</strong> Tekislik bo'ylab siljitish<br>
+          👆 <strong>Og'maga bosish:</strong> Tahrirlash rejimi<br>
+          👆 <strong>Bo'sh joyga bosish:</strong> Tanlovni bekor qilish
+        </small>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87ceeb);
+    scene.fog = new THREE.Fog(0x87ceeb, 50, 200);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    
+    const sceneContainer = document.getElementById('scene-container');
+    renderer.setSize(sceneContainer.clientWidth, sceneContainer.clientHeight);
+    sceneContainer.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.minDistance = 5;
+    controls.maxDistance = 150;
+
+    // Yoritish
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+    
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    dirLight.position.set(30, 50, 30);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.left = -50;
+    dirLight.shadow.camera.right = 50;
+    dirLight.shadow.camera.top = 50;
+    dirLight.shadow.camera.bottom = -50;
+    scene.add(dirLight);
+
+    // Tekislik (yer)
+    const planeGeometry = new THREE.PlaneGeometry(200, 200);
+    const planeMaterial = new THREE.MeshStandardMaterial({ 
+      color: 0x90ee90,
+      side: THREE.DoubleSide,
+      roughness: 0.8,
+      metalness: 0.2
+    });
+    const plane = new THREE.Mesh(planeGeometry, planeMaterial);
+    plane.rotation.x = -Math.PI / 2;
+    plane.receiveShadow = true;
+    scene.add(plane);
+    
+    const gridHelper = new THREE.GridHelper(200, 40, 0x444444, 0x666666);
+    scene.add(gridHelper);
+
+    // Raycaster
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    let selectedObject = null;
+    let isDragging = false;
+    let dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    let dragOffset = new THREE.Vector3();
+
+    camera.position.set(30, 25, 40);
+    camera.lookAt(0, 0, 0);
+
+    // Og'malar ro'yxati
+    const ramps = [];
+    let nextId = 1;
+    let selectedColor = 0x3498db; // Standart rang
+    let editSelectedColor = 0x3498db;
+
+    // Rang tanlash funksiyalari
+    function setupColorPicker(pickerId, callback) {
+      const picker = document.getElementById(pickerId);
+      const options = picker.querySelectorAll('.color-option');
+      
+      options.forEach(option => {
+        option.addEventListener('click', () => {
+          options.forEach(opt => opt.classList.remove('selected'));
+          option.classList.add('selected');
+          const color = parseInt(option.dataset.color);
+          callback(color);
+        });
+      });
+    }
+
+    setupColorPicker('colorPicker', (color) => {
+      selectedColor = color;
+    });
+
+    setupColorPicker('editColorPicker', (color) => {
+      editSelectedColor = color;
+    });
+
+    function createRamp(x = 0, z = 0, L = 10, angle = 30, color = 0x3498db) {
+      const alpha = THREE.MathUtils.degToRad(angle);
+      const h = L * Math.sin(alpha);
+      const base = L * Math.cos(alpha);
+
+      const start = new THREE.Vector3(x, 0, z);
+      const end = new THREE.Vector3(x + base, h, z);
+
+      const geometry = new THREE.CylinderGeometry(0.25, 0.25, L, 32);
+      const material = new THREE.MeshStandardMaterial({ 
+        color: color,
+        emissive: color,
+        emissiveIntensity: 0.1,
+        roughness: 0.5,
+        metalness: 0.3
+      });
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      
+      const dir = new THREE.Vector3().subVectors(end, start);
+      mesh.position.copy(start).add(dir.clone().multiplyScalar(0.5));
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+
+      mesh.userData = { 
+        id: nextId++, 
+        L, 
+        angle, 
+        color,
+        start: start.clone(), 
+        end: end.clone() 
+      };
+      
+      scene.add(mesh);
+      ramps.push(mesh);
+      return mesh;
+    }
+
+    // Yangi og'ma qo'shish
+    document.getElementById('add').onclick = () => {
+      const L = parseFloat(document.getElementById('length').value) || 10;
+      const angle = parseFloat(document.getElementById('angle').value) || 30;
+      
+      if (L <= 0 || angle <= 0 || angle >= 90) {
+        alert('Noto\'g\'ri qiymatlar! Uzunlik > 0 va Burchak 1-89° oralig\'ida bo\'lishi kerak.');
+        return;
+      }
+      
+      createRamp(Math.random() * 20 - 10, Math.random() * 20 - 10, L, angle, selectedColor);
+    };
+
+    // Panellarni boshqarish funksiyasi
+    function showAddPanel() {
+      document.getElementById('add-panel').style.display = 'block';
+      document.getElementById('edit-panel').style.display = 'none';
+    }
+
+    function showEditPanel() {
+      document.getElementById('add-panel').style.display = 'none';
+      document.getElementById('edit-panel').style.display = 'block';
+    }
+
+    // Og'maga bosish
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(ramps);
+
+      if (intersects.length > 0) {
+        const clickedObject = intersects[0].object;
+        
+        if (selectedObject && selectedObject !== clickedObject) {
+          selectedObject.material.emissive.setHex(selectedObject.userData.color);
+          selectedObject.material.emissiveIntensity = 0.1;
+        }
+        
+        selectedObject = clickedObject;
+        isDragging = true;
+        controls.enabled = false;
+
+        const intersectPoint = intersects[0].point;
+        dragOffset.copy(intersectPoint).sub(selectedObject.position);
+
+        selectedObject.material.emissive.setHex(0xffffff);
+        selectedObject.material.emissiveIntensity = 0.5;
+
+        const data = selectedObject.userData;
+        
+        // TAHRIRLASH PANELINI KO'RSATISH
+        showEditPanel();
+        
+        document.getElementById('edit-id').textContent = data.id;
+        document.getElementById('edit-length').value = data.L;
+        document.getElementById('edit-angle').value = data.angle;
+        
+        // Rangni tanlash
+        editSelectedColor = data.color;
+        const editOptions = document.querySelectorAll('#editColorPicker .color-option');
+        editOptions.forEach(opt => {
+          opt.classList.remove('selected');
+          if (parseInt(opt.dataset.color) === data.color) {
+            opt.classList.add('selected');
+          }
+        });
+
+        renderer.domElement.style.cursor = 'grabbing';
+      } else {
+        // Bo'sh joyga bosilsa - yangi qo'shish paneliga qaytish
+        if (selectedObject) {
+          selectedObject.material.emissive.setHex(selectedObject.userData.color);
+          selectedObject.material.emissiveIntensity = 0.1;
+          selectedObject = null;
+          showAddPanel();
+        }
+      }
+    });
+
+    // Siljitish
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (!isDragging || !selectedObject) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersect = new THREE.Vector3();
+      raycaster.ray.intersectPlane(dragPlane, intersect);
+
+      if (intersect) {
+        const newPos = intersect.sub(dragOffset);
+        const data = selectedObject.userData;
+        
+        const dx = newPos.x - selectedObject.position.x;
+        const dz = newPos.z - selectedObject.position.z;
+
+        data.start.x += dx;
+        data.start.z += dz;
+        data.end.x += dx;
+        data.end.z += dz;
+
+        const dir = new THREE.Vector3().subVectors(data.end, data.start);
+        selectedObject.position.copy(data.start).add(dir.clone().multiplyScalar(0.5));
+        selectedObject.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+      }
+    });
+
+    // Qo'yib yuborish
+    renderer.domElement.addEventListener('pointerup', () => {
+      isDragging = false;
+      controls.enabled = true;
+      renderer.domElement.style.cursor = 'default';
+    });
+
+    // Yangilash (Saqlash)
+    document.getElementById('update').onclick = () => {
+      if (!selectedObject) return;
+      
+      const L = parseFloat(document.getElementById('edit-length').value);
+      const angle = parseFloat(document.getElementById('edit-angle').value);
+      
+      if (isNaN(L) || L <= 0) {
+        alert('Uzunlik musbat son bo\'lishi kerak!');
+        return;
+      }
+      if (isNaN(angle) || angle < 1 || angle >= 90) {
+        alert('Burchak 1 dan 89 gradus oralig\'ida bo\'lishi kerak!');
+        return;
+      }
+      
+      const data = selectedObject.userData;
+      data.L = L;
+      data.angle = angle;
+      data.color = editSelectedColor;
+
+      const alpha = THREE.MathUtils.degToRad(angle);
+      const h = L * Math.sin(alpha);
+      const base = L * Math.cos(alpha);
+      
+      const oldDir = new THREE.Vector3().subVectors(data.end, data.start).normalize();
+      const horizontalDir = new THREE.Vector3(oldDir.x, 0, oldDir.z).normalize();
+      
+      data.end.copy(data.start).add(
+        new THREE.Vector3(
+          horizontalDir.x * base,
+          h,
+          horizontalDir.z * base
+        )
+      );
+
+      selectedObject.geometry.dispose();
+      selectedObject.geometry = new THREE.CylinderGeometry(0.25, 0.25, L, 32);
+      
+      selectedObject.material.color.setHex(editSelectedColor);
+      selectedObject.material.emissive.setHex(editSelectedColor);
+      selectedObject.material.emissiveIntensity = 0.1;
+      
+      const dir = new THREE.Vector3().subVectors(data.end, data.start);
+      selectedObject.position.copy(data.start).add(dir.clone().multiplyScalar(0.5));
+      selectedObject.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+      
+      // Saqlangandan keyin tanlovni bekor qilish va yangi qo'shish paneliga qaytish
+      selectedObject = null;
+      showAddPanel();
+    };
+
+    // Bekor qilish tugmasi
+    document.getElementById('cancel').onclick = () => {
+      if (selectedObject) {
+        selectedObject.material.emissive.setHex(selectedObject.userData.color);
+        selectedObject.material.emissiveIntensity = 0.1;
+        selectedObject = null;
+      }
+      showAddPanel();
+    };
+
+    // O'chirish
+    document.getElementById('delete').onclick = () => {
+      if (!selectedObject) return;
+      if (confirm(`ID ${selectedObject.userData.id} og'mani o'chirmoqchimisiz?`)) {
+        scene.remove(selectedObject);
+        selectedObject.geometry.dispose();
+        selectedObject.material.dispose();
+        ramps.splice(ramps.indexOf(selectedObject), 1);
+        selectedObject = null;
+        showAddPanel();
+      }
+    };
+
+    // Birinchi og'ma
+    createRamp(0, 0, 12, 35, 0x3498db);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // Responsiv resize
+    function onWindowResize() {
+      const width = sceneContainer.clientWidth;
+      const height = sceneContainer.clientHeight;
+      
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+    }
+    
+    window.addEventListener('resize', onWindowResize);
+    onWindowResize();
+  </script>
+</body>
+</html>
